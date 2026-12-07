@@ -1,0 +1,453 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Саппорты 7.42</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: шапка с патчем, панель фильтров, три вкладки (герои / предметы / патч). Основа - плотная таблица, строка раскрывается в разбивку по рангам и сборку. */
+:root{
+  --bg:#f1f4f6; --surface:#ffffff; --fg:#13202a; --muted:#566673; --line:#d7dfe5;
+  --accent:#8a5f00; --accent-soft:#f3e7c9; --accent-fg:#ffffff;
+  --tS:#17795a; --tA:#4d8a22; --tB:#66778a; --tC:#b4691c; --tD:#b83e3e;
+  --bar:#d9e1e7;
+  --font-head:"Space Grotesk","Segoe UI",system-ui,sans-serif;
+  --font-body:"Inter","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1419; --surface:#161f26; --fg:#e5ecf1; --muted:#93a3b0; --line:#26343e;
+    --accent:#e2b24d; --accent-soft:#33290f; --accent-fg:#14100a;
+    --tS:#3fc596; --tA:#8cc850; --tB:#8d9eb0; --tC:#e39a52; --tD:#ee7777;
+    --bar:#263540; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1419; --surface:#161f26; --fg:#e5ecf1; --muted:#93a3b0; --line:#26343e;
+  --accent:#e2b24d; --accent-soft:#33290f; --accent-fg:#14100a;
+  --tS:#3fc596; --tA:#8cc850; --tB:#8d9eb0; --tC:#e39a52; --tD:#ee7777;
+  --bar:#263540; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--fg); font-family:var(--font-body); font-size:15px; line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:20px 48px;
+}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.1}
+h2{font-size:19px}
+h3{font-size:15px}
+header{display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.lede{color:var(--muted);max-width:65ch;margin:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field>label,.field>span{font-size:12px;color:var(--muted);font-weight:500}
+select,input[type=search]{
+  font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;min-width:0;
+}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{font:inherit;font-weight:500;color:var(--muted);background:transparent;border:0;padding:8px 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{font:inherit;font-weight:600;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.note{font-size:13px;color:var(--muted);margin:0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+th button{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+th button[aria-pressed="true"]{color:var(--accent)}
+td.num,th.num{text-align:right}
+tr.hero{cursor:pointer}
+tr.hero:hover td{background:var(--bg)}
+.hname{font-weight:600}
+.tier{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;font-weight:700;font-size:12px;color:#fff}
+.tS{background:var(--tS)}.tA{background:var(--tA)}.tB{background:var(--tB)}.tC{background:var(--tC)}.tD{background:var(--tD)}
+.wr{display:flex;align-items:center;gap:8px;min-width:130px}
+.wr b{min-width:48px;text-align:right;font-weight:600}
+.track{flex:1;height:8px;background:var(--bar);border-radius:4px;position:relative;min-width:50px}
+.track i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.track u{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted);opacity:.7}
+tr.detail td{background:var(--bg);padding:14px 12px}
+.detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.medals{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;align-items:end;height:110px}
+.medals div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%;font-size:11px;color:var(--muted)}
+.medals i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--accent)}
+.medals em{font-style:normal;color:var(--fg);font-size:11px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--accent-soft);color:var(--fg);border-radius:6px;padding:3px 9px;font-size:13px;font-weight:500}
+.chip.plain{background:var(--bar)}
+.hide-sm{}
+@media (max-width:620px){.hide-sm{display:none}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.list li{display:flex;align-items:center;gap:10px;min-width:0}
+.list .lbl{flex:0 0 190px;min-width:0;font-weight:500;background:none;border:0;padding:0;text-align:left;color:var(--fg);font:inherit;font-weight:500;cursor:pointer}
+.list .lbl:hover{color:var(--accent)}
+.list .cnt{flex:0 0 28px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.list .track{height:10px}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px;background:var(--surface);min-width:0}
+.card .cost{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}
+.card p{margin:0;font-size:14px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600}
+footer p{margin:0 0 6px}
+footer a{color:var(--accent)}
+@media (prefers-reduced-motion:no-preference){.track i{transition:width .25s}}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Dota 2 · патч 7.42a · данные на 7 декабря 2026</div>
+  <h1>Саппорты 7.42</h1>
+  <p class="lede">Винрейт героев на 4 и 5 позиции по рангам и сборки предметов для 5 позиции. Нажмите на героя, чтобы увидеть разбивку по медалям, предметы и худший матчап.</p>
+</header>
+
+<div class="panel controls" role="group" aria-label="Фильтры">
+  <div class="field"><span>Позиция</span>
+    <div class="seg" id="posSeg">
+      <button type="button" data-pos="5" aria-pressed="true">5 · Hard support</button>
+      <button type="button" data-pos="4" aria-pressed="false">4 · Soft support</button>
+    </div>
+  </div>
+  <div class="field"><label for="rank">Ранг</label>
+    <select id="rank">
+      <option value="all">Все ранги</option>
+      <option value="hg">Herald–Guardian</option>
+      <option value="di">Divine–Immortal</option>
+      <optgroup label="По медалям (топ-10 героев позиции)">
+        <option value="m0">Herald</option><option value="m1">Guardian</option><option value="m2">Crusader</option><option value="m3">Archon</option>
+        <option value="m4">Legend</option><option value="m5">Ancient</option><option value="m6">Divine</option><option value="m7">Immortal</option>
+      </optgroup>
+    </select>
+  </div>
+  <div class="field"><label for="minn">Минимум игр</label>
+    <select id="minn"><option value="0">Любое</option><option value="20000" selected>20 000+</option><option value="50000">50 000+</option><option value="100000">100 000+</option></select>
+  </div>
+  <div class="field" style="flex:1;min-width:150px"><label for="q">Поиск героя</label><input type="search" id="q" placeholder="Например, Dazzle"></div>
+</div>
+
+<div class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="heroes" id="tab-heroes">Герои</button>
+  <button role="tab" aria-selected="false" data-tab="items" id="tab-items">Предметы</button>
+  <button role="tab" aria-selected="false" data-tab="patch" id="tab-patch">Патч 7.42</button>
+</div>
+
+<section id="heroes" class="panel" style="display:flex;flex-direction:column;gap:12px">
+  <p class="note" id="heroNote"></p>
+  <div class="scroll">
+    <table>
+      <thead><tr>
+        <th>Герой</th><th>Тир</th>
+        <th><button type="button" data-sort="wr" aria-pressed="true">Винрейт ▾</button></th>
+        <th class="num hide-sm"><button type="button" data-sort="n" aria-pressed="false">Игр</button></th>
+        <th class="num hide-sm"><button type="button" data-sort="pick" aria-pressed="false">Пик в роли</button></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <details>
+    <summary>Лучшие герои по группам рангов (минимум 1% пика в группе)</summary>
+    <div class="scroll" style="margin-top:8px"><table id="groups"></table></div>
+  </details>
+</section>
+
+<section id="items" class="panel" hidden style="flex-direction:column;gap:16px">
+  <div class="cols">
+    <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+      <h2>Что берут саппорты 5 позиции</h2>
+      <p class="note">Сколько героев из 46 держат предмет в основной сборке (Divine–Immortal). Нажмите на предмет, чтобы увидеть героев.</p>
+      <ul class="list" id="itemFreq"></ul>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+      <h2>Сборка по герою</h2>
+      <div class="field"><label for="heroPick">Герой</label><select id="heroPick"></select></div>
+      <div id="heroBuild" class="card"></div>
+      <h3 id="itemHeroesTitle" hidden></h3>
+      <div class="chips" id="itemHeroes"></div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <h2>Новые предметы 7.42, важные для поддержки</h2>
+    <div class="grid" id="newItems"></div>
+    <p class="note" id="bsNote"></p>
+  </div>
+</section>
+
+<section id="patch" class="panel" hidden style="flex-direction:column;gap:14px">
+  <h2>Что изменил патч 7.42 (18 ноября) и 7.42a (24 ноября)</h2>
+  <div class="grid" id="patchCards"></div>
+  <h3>Саппорты, затронутые 7.42a</h3>
+  <div class="scroll"><table id="nerfs"></table></div>
+</section>
+
+<footer class="panel">
+  <p class="note"><b>Откуда цифры.</b> Винрейты, число игр и пик по рангам: Stratz, ранкед, 25–27 ноября 2026 (патч 7.42a), собраны в обзорах <a href="https://teamsmurf.com/dota-2-hero-tier-list/">TeamSmurf</a> и <a href="https://teamsmurf.com/best-support-heroes/">TeamSmurf Support</a>. Тиры по винрейту внутри роли: S от 53%, A 51,5–53%, B 49,5–51,5%, C 47,5–49,5%, D ниже. Выборка за три дня: у героев с малым числом игр погрешность около 1 пункта.</p>
+  <p class="note"><b>Предметы.</b> Основные сборки и худшие матчапы с <a href="https://howdota.com/en/meta/hard-support/">HowDota</a> (Divine–Immortal, 5 позиция, патч 7.42). Это самые частые предметы без таймингов. Для 4 позиции сборок в источниках нет. Цены с TeamSmurf на 28 ноября.</p>
+  <p class="note"><b>Ранги.</b> В Dota 2 медали идут от Herald до Immortal (рангов Recruit и Titan в игре нет). Разбивка по каждой медали есть только у 10 самых популярных героев позиции, для остальных доступны группы Herald–Guardian и Divine–Immortal.</p>
+</footer>
+</div>
+
+<script>
+/* [hero, winrate all, games, pick in role %, winrate Herald-Guardian, winrate Divine-Immortal] */
+var DATA={
+5:[["Abaddon",54.89,37830,0.93,56.10,53.15],["Dazzle",53.76,125972,3.10,51.72,54.50],["Vengeful Spirit",53.65,62421,1.53,54.60,52.66],["Ancient Apparition",53.60,121292,2.98,54.24,51.19],["Grimstroke",53.29,77754,1.91,53.08,53.88],["Shadow Shaman",53.16,180228,4.43,54.00,52.31],["Lich",53.11,119749,2.94,53.69,52.25],["Crystal Maiden",52.83,189530,4.66,54.94,50.08],["Silencer",52.66,83185,2.05,55.20,52.10],["Omniknight",52.27,16960,0.42,49.16,54.45],["Witch Doctor",52.14,194898,4.79,53.13,50.35],["Disruptor",51.48,90545,2.23,50.62,51.61],["Mirana",50.99,48169,1.18,52.56,47.98],["Nyx Assassin",50.95,36317,0.89,51.50,51.70],["Oracle",50.65,47800,1.18,47.48,52.38],["Magnus",50.60,28500,0.70,49.92,52.91],["Ogre Magi",50.41,121905,3.00,52.82,48.20],["Weaver",50.36,19466,0.48,50.10,null],["Zeus",50.25,60318,1.48,49.20,50.43],["Earthshaker",50.22,45905,1.13,50.27,50.34],["Venomancer",50.13,78657,1.93,50.07,49.12],["Chen",50.12,17204,0.42,null,53.65],["Jakiro",50.12,82075,2.02,52.56,48.24],["Winter Wyvern",49.97,48573,1.19,48.49,51.41],["Undying",49.94,60025,1.48,49.60,48.98],["Techies",49.80,75127,1.85,50.50,50.55],["Warlock",49.76,66266,1.63,50.94,48.16],["Skywrath Mage",49.64,80393,1.98,50.92,49.22],["Phoenix",49.50,14615,0.36,null,50.00],["Bane",49.13,22707,0.56,47.94,49.61],["Enchantress",49.02,21388,0.53,49.26,47.46],["Rubick",48.97,125886,3.09,49.22,48.97],["Clockwerk",48.95,18982,0.47,52.00,49.31],["Invoker",48.82,49956,1.23,48.15,48.34],["Ringmaster",48.75,53542,1.32,47.39,50.41],["Enigma",48.69,17079,0.42,48.47,null],["Lion",48.68,231107,5.68,48.79,48.85],["Tusk",48.68,27769,0.68,44.72,51.72],["Windranger",48.52,52675,1.29,49.25,48.30],["Dark Willow",48.47,50880,1.25,47.00,49.80],["Pudge",48.14,182745,4.49,50.38,47.42],["Io",48.07,37023,0.91,47.96,47.40],["Gyrocopter",47.99,15694,0.39,null,null],["Shadow Demon",47.83,42652,1.05,46.41,48.86],["Pugna",47.61,42873,1.05,45.62,48.25],["Spirit Breaker",47.41,59343,1.46,48.74,46.20],["Hoodwink",47.13,73279,1.80,46.93,45.25],["Marci",47.06,14590,0.36,46.86,null],["Treant Protector",46.50,18749,0.46,47.58,48.28],["Bounty Hunter",46.08,26523,0.65,45.85,null],["Lina",46.02,22302,0.55,44.32,null],["Keeper of the Light",45.80,12716,0.31,46.88,null],["Snapfire",45.49,32896,0.81,45.52,44.71],["Tiny",45.40,10277,0.25,44.79,null],["Nature's Prophet",41.77,26619,0.65,44.69,null]],
+4:[["Abaddon",54.92,38215,0.91,54.17,53.07],["Ancient Apparition",54.34,80532,1.92,54.92,50.42],["Vengeful Spirit",53.84,55960,1.33,54.98,52.74],["Crystal Maiden",53.68,84796,2.02,54.42,52.73],["Shadow Shaman",53.53,88043,2.10,53.49,54.50],["Grimstroke",53.45,61869,1.48,52.54,54.47],["Lich",53.32,61982,1.48,52.68,52.83],["Nyx Assassin",53.28,92099,2.20,51.31,54.39],["Silencer",53.16,81337,1.94,54.50,51.44],["Omniknight",52.28,17554,0.42,52.07,null],["Dazzle",52.25,45402,1.08,52.15,50.99],["Witch Doctor",52.10,102368,2.44,52.64,49.86],["Mirana",52.06,78433,1.87,54.53,50.20],["Bristleback",52.00,19158,0.46,53.08,null],["Elder Titan",51.94,10773,0.26,51.79,null],["Earthshaker",51.93,90288,2.15,50.32,52.83],["Ogre Magi",51.47,119348,2.85,53.10,49.97],["Disruptor",51.33,43210,1.03,50.59,50.97],["Tidehunter",51.30,22794,0.54,53.15,null],["Zeus",51.20,89628,2.14,50.10,51.18],["Undying",51.14,73747,1.76,51.80,51.65],["Jakiro",50.89,56811,1.35,53.65,48.23],["Techies",50.79,94038,2.24,49.82,51.75],["Weaver",50.63,31124,0.74,51.65,50.60],["Magnus",50.48,41019,0.98,47.84,51.58],["Winter Wyvern",50.45,28287,0.67,48.90,52.86],["Warlock",50.43,36947,0.88,51.33,48.24],["Clockwerk",50.35,29597,0.71,52.56,49.11],["Skywrath Mage",50.32,99269,2.37,50.26,50.16],["Bane",50.29,17886,0.43,48.23,null],["Rubick",49.98,176436,4.21,49.31,50.28],["Enchantress",49.84,23470,0.56,52.09,48.84],["Bounty Hunter",49.81,72354,1.73,49.01,51.85],["Gyrocopter",49.77,25834,0.62,null,51.40],["Venomancer",49.76,83749,2.00,51.17,48.26],["Windranger",49.73,109057,2.60,49.11,49.83],["Lion",49.56,149642,3.57,49.62,49.24],["Dark Willow",49.51,52590,1.25,48.65,51.11],["Oracle",49.36,19645,0.47,48.44,52.23],["Tusk",49.36,36070,0.86,48.01,50.44],["Slardar",49.32,14655,0.35,49.82,null],["Phoenix",49.25,23906,0.57,47.80,50.23],["Enigma",49.19,29443,0.70,48.22,null],["Ringmaster",49.19,37286,0.89,49.24,50.14],["Viper",49.16,24132,0.58,50.04,null],["Alchemist",49.12,11392,0.27,null,null],["Invoker",49.00,75497,1.80,48.03,49.53],["Largo",48.85,12090,0.29,null,null],["Sniper",48.77,58967,1.41,52.82,43.87],["Spirit Breaker",48.58,173985,4.15,49.34,48.79],["Pudge",48.21,200949,4.79,49.36,47.39],["Hoodwink",48.20,87019,2.08,48.30,48.51],["Pugna",48.09,49449,1.18,46.30,49.53],["Keeper of the Light",48.03,18344,0.44,46.86,null],["Shadow Demon",48.03,33937,0.81,45.06,48.99],["Io",47.61,19580,0.47,47.54,null],["Death Prophet",47.36,17789,0.42,47.72,null],["Tiny",47.00,18910,0.45,47.49,49.10],["Queen of Pain",46.90,23519,0.56,47.53,47.88],["Treant Protector",46.82,14698,0.35,49.36,null],["Lina",46.69,30801,0.73,46.36,48.17],["Marci",46.58,18483,0.44,47.11,null],["Snapfire",46.48,44910,1.07,47.50,45.15],["Earth Spirit",46.17,18786,0.45,null,47.99],["Batrider",45.17,13714,0.33,null,44.14],["Huskar",44.38,15614,0.37,44.74,null],["Nature's Prophet",41.82,47501,1.13,44.25,40.89]]
+};
+/* Herald, Guardian, Crusader, Archon, Legend, Ancient, Divine, Immortal */
+var MEDALS={
+5:{"Lion":[48.88,48.77,48.74,48.62,48.59,48.60,48.81,49.00],"Witch Doctor":[52.85,53.19,53.32,52.27,51.92,51.24,50.50,49.91],"Crystal Maiden":[54.30,55.06,53.69,53.29,52.12,51.48,49.96,50.48],"Pudge":[50.52,50.35,48.76,48.32,47.34,46.89,47.34,47.66],"Shadow Shaman":[54.81,53.85,53.55,53.05,53.17,52.55,52.47,51.72],"Dazzle":[50.81,51.86,52.98,53.28,54.35,54.45,54.72,53.98],"Rubick":[49.47,49.18,48.47,48.83,49.31,48.88,48.68,50.08],"Ogre Magi":[53.39,52.72,51.46,50.38,49.98,48.54,48.51,46.90],"Ancient Apparition":[54.05,54.27,54.46,54.77,53.53,53.02,51.88,49.37],"Lich":[53.81,53.67,53.74,53.44,53.15,52.68,52.16,52.51]},
+4:{"Pudge":[48.58,49.49,48.84,48.68,47.86,46.71,47.67,46.57],"Rubick":[48.83,49.38,49.64,50.31,50.01,49.80,50.13,50.69],"Spirit Breaker":[49.36,49.34,48.74,48.76,48.03,48.15,48.66,49.18],"Lion":[52.31,49.08,49.61,49.12,49.97,49.67,49.07,49.79],"Ogre Magi":[52.76,53.16,52.12,51.23,50.94,50.66,50.21,null],"Windranger":[49.49,49.03,49.45,49.74,49.06,50.86,50.14,49.10],"Witch Doctor":[54.52,52.30,53.12,52.30,51.91,50.78,50.16,48.59],"Skywrath Mage":[50.84,50.15,50.52,50.25,50.54,50.34,50.22,50.00],"Techies":[48.22,50.11,50.25,50.78,51.22,50.96,51.65,52.03],"Nyx Assassin":[null,51.35,53.25,52.40,53.41,54.13,54.55,54.00]}
+};
+var MEDAL_NAMES=["Herald","Guardian","Crusader","Archon","Legend","Ancient","Divine","Immortal"];
+/* Основные сборки и худший матчап, 5 позиция, Divine-Immortal (HowDota) */
+var BUILDS={
+"Chen":[["Arcane Boots","Drum of Endurance","Mekansm","Pavise"],"Brewmaster"],
+"Omniknight":[["Arcane Boots","Blink Dagger"],"Batrider"],
+"Abaddon":[["Arcane Boots","Holy Locket","Pavise","Aghanim's Scepter"],"Tinker"],
+"Dazzle":[["Holy Locket"],"Razor"],
+"Nyx Assassin":[["Arcane Boots","Eul's Scepter of Divinity","Blink Dagger"],"Centaur Warrunner"],
+"Grimstroke":[["Arcane Boots","Blink Dagger"],"Arc Warden"],
+"Marci":[["Phase Boots","Pavise","Solar Crest","Black King Bar"],"Shadow Fiend"],
+"Bounty Hunter":[["Essence Distiller","Eul's Scepter of Divinity","Force Staff"],"Oracle"],
+"Vengeful Spirit":[["Arcane Boots","Drum of Endurance","Pavise","Solar Crest"],"Broodmother"],
+"Oracle":[["Arcane Boots","Blink Dagger","Aether Lens"],"Lycan"],
+"Lich":[["Glimmer Cape","Blink Dagger"],"Bristleback"],
+"Disruptor":[["Arcane Boots","Blink Dagger","Glimmer Cape","Aghanim's Scepter"],"Medusa"],
+"Shadow Shaman":[["Blink Dagger"],"Chen"],
+"Winter Wyvern":[["Arcane Boots","Blink Dagger","Glimmer Cape","Force Staff"],"Axe"],
+"Bane":[["Arcane Boots","Aether Lens","Blink Dagger","Aghanim's Scepter"],"Necrophos"],
+"Techies":[["Arcane Boots","Glimmer Cape","Force Staff"],"Centaur Warrunner"],
+"Windranger":[["Arcane Boots","Essence Distiller","Blink Dagger","Force Staff"],"Centaur Warrunner"],
+"Silencer":[["Arcane Boots","Force Staff","Glimmer Cape"],"Lycan"],
+"Crystal Maiden":[["Glimmer Cape","Blink Dagger"],"Treant Protector"],
+"Ancient Apparition":[["Arcane Boots","Glimmer Cape","Force Staff"],"Brewmaster"],
+"Elder Titan":[["Pavise","Drum of Endurance","Glimmer Cape","Solar Crest"],"Enigma"],
+"Phoenix":[["Spirit Vessel","Pavise","Solar Crest"],"Bloodseeker"],
+"Undying":[["Arcane Boots","Blink Dagger"],"Sniper"],
+"Shadow Demon":[["Arcane Boots","Blink Dagger","Aether Lens"],"Phoenix"],
+"Dark Willow":[["Essence Distiller","Eul's Scepter of Divinity","Blink Dagger"],"Enigma"],
+"Tusk":[["Blink Dagger"],"Leshrac"],
+"Witch Doctor":[["Arcane Boots","Glimmer Cape","Blink Dagger"],"Bristleback"],
+"Ringmaster":[["Arcane Boots","Blink Dagger","Aether Lens"],"Vengeful Spirit"],
+"Io":[["Mekansm","Holy Locket","Glimmer Cape"],"Venomancer"],
+"Rubick":[["Arcane Boots","Essence Distiller","Blink Dagger","Aether Lens"],"Elder Titan"],
+"Clockwerk":[["Blink Dagger","Force Staff"],"Huskar"],
+"Pugna":[["Arcane Boots","Glimmer Cape","Aether Lens","Force Staff"],"Treant Protector"],
+"Lion":[["Blink Dagger"],"Treant Protector"],
+"Zeus":[["Arcane Boots","Kaya"],"Visage"],
+"Warlock":[["Arcane Boots","Glimmer Cape","Pavise"],"Brewmaster"],
+"Skywrath Mage":[["Arcane Boots","Rod of Atos","Kaya"],"Bane"],
+"Mirana":[["Arcane Boots","Essence Distiller","Eul's Scepter of Divinity","Aghanim's Scepter"],"Bane"],
+"Enchantress":[["Drum of Endurance","Power Treads","Force Staff","Aghanim's Scepter"],"Chaos Knight"],
+"Ogre Magi":[["Arcane Boots","Aether Lens","Glimmer Cape"],"Broodmother"],
+"Venomancer":[["Arcane Boots","Spirit Vessel","Pavise","Mekansm"],"Phoenix"],
+"Jakiro":[["Arcane Boots","Glimmer Cape","Force Staff"],"Bloodseeker"],
+"Treant Protector":[["Arcane Boots","Pavise","Solar Crest","Blink Dagger"],"Brewmaster"],
+"Spirit Breaker":[["Phase Boots","Drum of Endurance","Shadow Blade"],"Underlord"],
+"Pudge":[["Blink Dagger"],"Lone Druid"],
+"Hoodwink":[["Arcane Boots","Essence Distiller","Glimmer Cape","Force Staff"],"Ancient Apparition"],
+"Snapfire":[["Arcane Boots","Glimmer Cape","Blink Dagger","Force Staff"],"Void Spirit"]
+};
+var COST={"Arcane Boots":1500,"Mekansm":1775,"Glimmer Cape":2150,"Force Staff":2200,"Aether Lens":2100,"Spirit Vessel":2725,"Blink Dagger":2250};
+var GROUPS=[
+ ["Herald–Guardian",["Silencer 55,2%","Crystal Maiden 54,9%","Vengeful Spirit 54,6%"],["Vengeful Spirit 55,0%","Ancient Apparition 54,9%","Silencer 54,5%"]],
+ ["Crusader–Archon",["Ancient Apparition 54,7%","Vengeful Spirit 54,0%","Lich 53,6%"],["Ancient Apparition 55,2%","Vengeful Spirit 54,5%","Lich 54,2%"]],
+ ["Legend–Ancient",["Abaddon 55,2%","Dazzle 54,4%","Ancient Apparition 53,3%"],["Abaddon 54,6%","Ancient Apparition 54,2%","Nyx Assassin 53,7%"]],
+ ["Divine–Immortal",["Dazzle 54,5%","Grimstroke 53,9%","Abaddon 53,1%"],["Shadow Shaman 54,5%","Grimstroke 54,5%","Nyx Assassin 54,4%"]]
+];
+var NEWITEMS=[
+ ["Bloodslinger","925","Саппортский апгрейд Blood Grenade."],
+ ["Caduceus","5 400","Апгрейд Force Staff и Phylactery, добавляет урон или лечение к заклинаниям."],
+ ["Ristul's Devotion","3 800","Апгрейд Vladimir's Offering с аурой спелл-лайфстила."],
+ ["Skypiercer","6 000","Апгрейд Heaven's Halberd, сохраняет обезоруживание."],
+ ["Starforge","","Апгрейд Meteor Hammer с более сильной активкой и горящим замедлением."],
+ ["Sabatons of Mordiggian","","Armlet of Mordiggian плюс Phase Boots, для ближников-кор."]
+];
+var PATCH=[
+ ["Слабее магия, крепче герои","Урон от заклинаний снижен по всей игре (например, Mystic Flare до 1 450 вместо 1 600). Kaya даёт +6% вместо +10%, Octarine Core 20% вместо 25% кулдауна, Aether Lens +200 к дальности вместо +225."],
+ ["Item Potency","Новый атрибут атаки: эффекты Desolator, Skull Basher, Eye of Skadi теперь масштабируются от него. Иллюзии применяют часть эффектов предметов."],
+ ["Ботинки","Phase Boots дают +45 к скорости ренджам и +55 ближникам. Arcane Boots и Guardian Greaves получили скорость."],
+ ["Предметы убраны и возвращены","Убраны Javelin, Khanda и Helm of the Overlord. Вернулся Quarterstaff: из него собираются Butterfly, Mask of Madness и Monkey King Bar. Heaven's Halberd подешевел до 2 400."],
+ ["Карта и экономика","Нейтральные предметы: четыре тира вместо пяти. Джунгли поделены между сторонами с новыми лагерями. Пассивное золото больше не растёт со временем. Tormentor стал ключевой целью середины игры."],
+ ["Переработки героев","Chaos Knight, Beastmaster, Lycan, Meepo, Chen, Leshrac, Nature's Prophet, Nyx Assassin. Из саппортов выросли в мете Abaddon, Dazzle, Disruptor, Winter Wyvern, Shadow Shaman."]
+];
+var NERFS=[
+ ["Dazzle","Базовый интеллект 25 до 23, меньше урона на 1 уровне, меньше дальность Shadow Wave","54,7 → 53,8"],
+ ["Abaddon","Withering Mist: снижение лечения 40% до 35%, Aphotic Shield кулдаун +1 с","55,7 → 54,9"],
+ ["Omniknight","Прирост ловкости 1,7 до 1,5","53,5 → 52,5"],
+ ["Shadow Shaman","Shackles кулдаун на 1 с больше на всех уровнях","53,4 → 53,2"],
+ ["Grimstroke","Stroke of Fate: урон перераспределён, Soulbind дальность 800","53,3 → 53,3"],
+ ["Shadow Demon","Disruption: бонусный урон снижен на 5","48,1 → 47,8"]
+];
+
+var state={pos:"5",rank:"all",minn:20000,q:"",sort:"wr",open:null};
+function $(id){return document.getElementById(id)}
+function fmt(v){return v==null?"—":v.toFixed(1).replace(".",",")+"%"}
+function fmtN(v){return v.toLocaleString("ru-RU")}
+function tier(v){return v>=53?"S":v>=51.5?"A":v>=49.5?"B":v>=47.5?"C":"D"}
+function getWr(row){
+  var r=state.rank;
+  if(r==="all")return row[1];
+  if(r==="hg")return row[4];
+  if(r==="di")return row[5];
+  var m=MEDALS[state.pos][row[0]];
+  return m?m[+r.slice(1)]:null;
+}
+function bar(v){
+  if(v==null)return "";
+  var lo=40,hi=60,p=Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));
+  return '<span class="track"><i class="t'+tier(v)+'" style="width:'+p+'%"></i><u></u></span>';
+}
+function rankLabel(){var s=$("rank");return s.options[s.selectedIndex].text}
+
+function renderHeroes(){
+  var list=DATA[state.pos].filter(function(r){
+    return r[2]>=state.minn && r[0].toLowerCase().indexOf(state.q)>-1;
+  }).map(function(r){return {r:r,w:getWr(r)}});
+  list.sort(function(a,b){
+    if(state.sort==="n")return b.r[2]-a.r[2];
+    if(state.sort==="pick")return b.r[3]-a.r[3];
+    var x=a.w==null?-1:a.w,y=b.w==null?-1:b.w;return y-x;
+  });
+  var medalMode=/^m/.test(state.rank);
+  var html="";
+  list.forEach(function(o){
+    var r=o.r,w=o.w,t=w==null?null:tier(w);
+    html+='<tr class="hero" data-h="'+r[0]+'" tabindex="0" aria-expanded="'+(state.open===r[0])+'"><td class="hname">'+r[0]+'</td>'
+      +'<td>'+(t?'<span class="tier t'+t+'" title="Тир по винрейту">'+t+'</span>':'')+'</td>'
+      +'<td><span class="wr"><b>'+fmt(w)+'</b>'+bar(w)+'</span></td>'
+      +'<td class="num hide-sm">'+fmtN(r[2])+'</td><td class="num hide-sm">'+r[3].toFixed(2).replace(".",",")+'%</td></tr>';
+    if(state.open===r[0])html+='<tr class="detail"><td colspan="5">'+detail(r)+'</td></tr>';
+  });
+  if(!list.length)html='<tr><td colspan="5">Ничего не найдено. Уберите фильтр по числу игр или поиск.</td></tr>';
+  $("rows").innerHTML=html;
+  var note="Ранг: "+rankLabel()+". Показано героев: "+list.length+". Полоса винрейта идёт от 40% до 60%, вертикальная черта отмечает 50%.";
+  if(medalMode)note+=" Данные по отдельной медали есть только у 10 самых популярных героев позиции, у остальных стоит прочерк.";
+  if(state.rank==="hg"||state.rank==="di")note+=" Число игр и пик указаны по всем рангам.";
+  $("heroNote").textContent=note;
+}
+function detail(r){
+  var h='<div class="detail-grid">';
+  var m=MEDALS[state.pos][r[0]];
+  h+='<div><h3>Винрейт по медалям</h3>';
+  if(m){
+    h+='<div class="medals" role="img" aria-label="Винрейт по медалям">';
+    m.forEach(function(v,i){
+      var ht=v==null?0:Math.max(6,(v-44)/(58-44)*80);
+      h+='<div title="'+MEDAL_NAMES[i]+'"><em>'+(v==null?"—":v.toFixed(1).replace(".",","))+'</em><i style="height:'+ht+'px"></i>'+MEDAL_NAMES[i].slice(0,3)+'</div>';
+    });
+    h+='</div>';
+  }else{
+    h+='<p class="note">По отдельным медалям нет данных для этого героя. Герои в группах: Herald–Guardian '+fmt(r[4])+', Divine–Immortal '+fmt(r[5])+'.</p>';
+  }
+  h+='</div>';
+  h+='<div><h3>Герои группы рангов</h3><p class="note">Herald–Guardian: <b>'+fmt(r[4])+'</b><br>Divine–Immortal: <b>'+fmt(r[5])+'</b><br>Все ранги: <b>'+fmt(r[1])+'</b> на '+fmtN(r[2])+' играх</p></div>';
+  if(state.pos==="5"){
+    var b=BUILDS[r[0]];
+    h+='<div><h3>Сборка и худший матчап</h3>';
+    if(b){
+      h+='<div class="chips">'+b[0].map(function(i){return '<span class="chip">'+i+'</span>'}).join("")+'</div>';
+      h+='<p class="note" style="margin-top:8px">Тяжело против: <b>'+b[1]+'</b> (Divine–Immortal)</p>';
+    }else h+='<p class="note">Для этого героя на 5 позиции сборки в источнике нет.</p>';
+    h+='</div>';
+  }
+  return h+'</div>';
+}
+function renderGroups(){
+  var h='<thead><tr><th>Группа</th><th>5 позиция</th><th>4 позиция</th></tr></thead><tbody>';
+  GROUPS.forEach(function(g){h+='<tr><td><b>'+g[0]+'</b></td><td>'+g[1].join(", ")+'</td><td>'+g[2].join(", ")+'</td></tr>'});
+  $("groups").innerHTML=h+'</tbody>';
+}
+
+/* Предметы */
+var freq={},users={};
+Object.keys(BUILDS).forEach(function(hn){BUILDS[hn][0].forEach(function(it){freq[it]=(freq[it]||0)+1;(users[it]=users[it]||[]).push(hn)})});
+function renderItems(){
+  var items=Object.keys(freq).sort(function(a,b){return freq[b]-freq[a]});
+  var max=freq[items[0]];
+  $("itemFreq").innerHTML=items.slice(0,14).map(function(it){
+    return '<li><button type="button" class="lbl" data-item="'+it.replace(/"/g,"&quot;")+'">'+it+(COST[it]?' <span class="note">· '+fmtN(COST[it])+'</span>':'')+'</button>'
+     +'<span class="track"><i style="width:'+(freq[it]/max*100)+'%;background:var(--accent)"></i></span><span class="cnt">'+freq[it]+'</span></li>';
+  }).join("");
+  var heroes=Object.keys(BUILDS).sort();
+  $("heroPick").innerHTML=heroes.map(function(h){return '<option>'+h+'</option>'}).join("");
+  $("heroPick").value="Abaddon";
+  showBuild("Abaddon");
+  $("newItems").innerHTML=NEWITEMS.map(function(n){
+    return '<div class="card"><h3>'+n[0]+'</h3>'+(n[1]?'<span class="cost">'+n[1]+' золота</span>':'')+'<p>'+n[2]+'</p></div>';
+  }).join("");
+  $("bsNote").textContent="По данным Dota2ProTracker, Bloodslinger на 5 позиции сыграно 6 285 игр, винрейт 49,6%, прирост к базе героя около +0,1%. Самый заметный прирост у Techies (+7,0%, 256 игр), Grimstroke (+6,1%, 322 игры) и Silencer (+3,8%, 358 игр), но выборки малы. В основных сборках HowDota новые предметы пока не попали.";
+}
+function showBuild(h){
+  var b=BUILDS[h];
+  var row=DATA["5"].filter(function(r){return r[0]===h})[0];
+  var html='<h3>'+h+'</h3>';
+  if(row)html+='<p class="note">Винрейт на 5 позиции: '+fmt(row[1])+' (все ранги), '+fmt(row[5])+' (Divine–Immortal)</p>';
+  html+='<div class="chips">'+b[0].map(function(i,k){return '<span class="chip">'+(k+1)+'. '+i+'</span>'}).join("")+'</div>';
+  var total=b[0].reduce(function(s,i){return s+(COST[i]||0)},0);
+  if(total)html+='<p class="note">Известная цена предметов с ценой в таблице: '+fmtN(total)+' золота.</p>';
+  html+='<p class="note">Тяжело против: <b>'+b[1]+'</b></p>';
+  $("heroBuild").innerHTML=html;
+}
+function showItemHeroes(it){
+  $("itemHeroesTitle").hidden=false;
+  $("itemHeroesTitle").textContent="Берут "+it+" ("+users[it].length+")";
+  $("itemHeroes").innerHTML=users[it].map(function(h){return '<span class="chip plain">'+h+'</span>'}).join("");
+}
+
+/* Патч */
+function renderPatch(){
+  $("patchCards").innerHTML=PATCH.map(function(p){return '<div class="card"><h3>'+p[0]+'</h3><p>'+p[1]+'</p></div>'}).join("");
+  var h='<thead><tr><th>Герой</th><th>Что изменилось в 7.42a</th><th class="num">Винрейт 5 поз., %</th></tr></thead><tbody>';
+  NERFS.forEach(function(n){h+='<tr><td><b>'+n[0]+'</b></td><td>'+n[1]+'</td><td class="num">'+n[2]+'</td></tr>'});
+  $("nerfs").innerHTML=h+'</tbody>';
+}
+
+/* События */
+$("posSeg").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  state.pos=b.dataset.pos;state.open=null;
+  Array.prototype.forEach.call($("posSeg").children,function(x){x.setAttribute("aria-pressed",x===b)});
+  renderHeroes();
+});
+$("rank").addEventListener("change",function(e){state.rank=e.target.value;renderHeroes()});
+$("minn").addEventListener("change",function(e){state.minn=+e.target.value;renderHeroes()});
+$("q").addEventListener("input",function(e){state.q=e.target.value.trim().toLowerCase();renderHeroes()});
+document.querySelector("thead").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-sort]");if(!b)return;
+  state.sort=b.dataset.sort;
+  document.querySelectorAll("th button").forEach(function(x){
+    var on=x===b;x.setAttribute("aria-pressed",on);
+    x.textContent=x.textContent.replace(" ▾","")+(on?" ▾":"");
+  });
+  renderHeroes();
+});
+function toggleRow(tr){
+  if(!tr)return;var h=tr.dataset.h;state.open=state.open===h?null:h;renderHeroes();
+}
+$("rows").addEventListener("click",function(e){toggleRow(e.target.closest("tr.hero"))});
+$("rows").addEventListener("keydown",function(e){
+  if(e.key==="Enter"||e.key===" "){var tr=e.target.closest("tr.hero");if(tr){e.preventDefault();toggleRow(tr)}}
+});
+$("heroPick").addEventListener("change",function(e){showBuild(e.target.value)});
+$("itemFreq").addEventListener("click",function(e){var b=e.target.closest("button[data-item]");if(b)showItemHeroes(b.dataset.item)});
+var tabs=document.querySelectorAll(".tabs button");
+var secs={heroes:$("heroes"),items:$("items"),patch:$("patch")};
+tabs.forEach(function(t){t.addEventListener("click",function(){
+  tabs.forEach(function(x){x.setAttribute("aria-selected",x===t)});
+  Object.keys(secs).forEach(function(k){
+    var on=k===t.dataset.tab;secs[k].hidden=!on;secs[k].style.display=on?"flex":"none";
+  });
+  $("posSeg").parentNode.style.opacity=t.dataset.tab==="heroes"?1:.5;
+})});
+
+renderGroups();renderItems();renderPatch();renderHeroes();
+</script>
+
+</body></html>
